@@ -9,48 +9,42 @@
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts/fonts.css">
+<meta name="theme-color" content="#020204">
+<link rel="stylesheet" href="site.css">
 <style>
-:root{
-  --gold:#D4AF37; --gold-light:#F4D58D; --gold-dim:#8B7536;
-  --black:#020204; --card:#060609;
-  --text:#E8E4DC; --text-secondary:#9A958A; --text-muted:#5C5850;
-  --display:'Cinzel','Cormorant Garamond',Georgia,serif;
-  --body:'Plus Jakarta Sans',-apple-system,sans-serif;
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{background:var(--black);color:var(--text);font-family:var(--body);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
-a{color:var(--gold-light);text-underline-offset:3px}
-main{max-width:720px;margin:0 auto;padding:56px 20px 80px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:48px}
-.top a{font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:var(--text-secondary)}
-.top a:hover{color:var(--gold)}
-.top img{width:44px;height:44px}
-h1{font-family:var(--display);font-weight:500;font-size:clamp(26px,6vw,38px);letter-spacing:.06em;color:var(--gold-light);line-height:1.2;margin-bottom:14px}
-.lede{color:var(--text-secondary);margin-bottom:28px}
-nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:56px}
-nav.toc a{font-size:11px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:8px 14px;border:1px solid rgba(212,175,55,.25);border-radius:999px;color:var(--gold-light)}
-nav.toc a:hover{background:rgba(212,175,55,.08)}
-section{padding:32px 0;border-top:1px solid rgba(212,175,55,.12);scroll-margin-top:16px}
-h2{font-family:var(--display);font-weight:500;font-size:20px;letter-spacing:.08em;color:var(--gold);margin-bottom:18px}
-h3{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--text);margin:24px 0 8px}
-p,li{color:var(--text-secondary)}
+/* page of plain text: same material as the rest of the site, nothing moving */
+body{font-size:16px;line-height:1.7}
+main{max-width:800px;margin:0 auto;padding:40px 20px 72px}
+a{color:var(--gold-light);text-underline-offset:4px;text-decoration-color:rgba(212,175,55,.5)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:52px}
+.top a{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border:1px solid rgba(212,175,55,.35);border-radius:14px;font-size:14.5px;font-weight:600;text-decoration:none;color:var(--cream);background:linear-gradient(180deg,#211b0f,#0b0a09)}
+.top a:hover{border-color:var(--gold-light)}
+.top img{width:74px;height:auto}
+h1{font-family:var(--font-display);font-weight:400;font-size:clamp(30px,6vw,46px);line-height:1.15;color:var(--cream);margin-bottom:16px;text-wrap:balance}
+.lede{color:#BDB7AA;margin-bottom:28px;text-wrap:pretty}
+.toc{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:48px}
+.toc a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.12);border-radius:13px;font-size:14.5px;font-weight:500;text-decoration:none;color:#D8D2C4;background:rgba(255,255,255,.035)}
+.toc a:hover{border-color:rgba(244,213,141,.6);color:#fff}
+section{position:relative;margin-top:22px;padding:34px 36px 38px;border:1px solid rgba(255,248,230,.11);border-radius:26px;background:linear-gradient(180deg,rgba(26,25,26,.62),rgba(8,8,11,.86) 420px);box-shadow:0 26px 60px -30px #000,inset 0 1px 0 rgba(255,255,255,.05);scroll-margin-top:16px}
+h2{font-family:var(--font-display);font-weight:500;font-size:25px;line-height:1.25;color:var(--gold-light);margin-bottom:20px}
+h3{font-size:16px;font-weight:600;line-height:1.4;color:#F4EFE4;margin:28px 0 8px}
+p,li{color:#BDB7AA;text-wrap:pretty}
 p+p{margin-top:12px}
 ul{padding-left:20px;margin-top:8px}
-li+li{margin-top:6px}
-strong{color:var(--text);font-weight:600}
-dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 20px;margin-top:4px}
-dt{color:var(--text-muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding-top:3px}
-dd{color:var(--text)}
-@media(max-width:480px){dl{grid-template-columns:1fr}dt{padding-top:10px}}
-footer{margin-top:48px;font-size:11px;color:var(--text-muted);text-align:center}
+li+li{margin-top:7px}li::marker{color:var(--gold)}
+strong{color:#F4EFE4;font-weight:600}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 28px}
+dt{color:#A9A395}dd{color:#F4EFE4}
+code{font-size:.92em;color:#D8D2C4}
+footer{margin-top:44px;font-size:14px;color:#A9A395;text-align:center}
+@media(max-width:560px){section{padding:26px 20px 28px;border-radius:22px}dl{grid-template-columns:1fr;gap:0}dt{margin-top:14px}dt:first-child{margin-top:0}}
 </style>
 </head>
 <body>
 <main>
   <div class="top">
     <a href="/">&larr; iCONSTANTINE</a>
-    <img src="img/logo-eye.webp" width="480" height="480" alt="iCONSTANTINE">
+    <img src="img/mark.webp" width="1005" height="829" alt="iConstantine">
   </div>
 
   <h1>Legal Notice, Booking Terms &amp; Privacy</h1>
@@ -79,7 +73,7 @@ footer{margin-top:48px;font-size:11px;color:var(--text-muted);text-align:center}
     <h3>Prices and payment</h3>
     <ul>
       <li>All prices are in Swiss francs (CHF). Payments are processed by SumUp.</li>
-      <li><strong>Starter to Showcase:</strong> full payment is required before the event to secure your slot and activate priority status.</li>
+      <li><strong>Essential to Showcase:</strong> full payment is required before the event to secure your slot and activate priority status.</li>
       <li><strong>Signature:</strong> a 50% non-refundable deposit is due before the event; the 50% balance is due on delivery.</li>
       <li><strong>Ultimate Personal Brand:</strong> see <a href="#ultimate">the section on this package</a> below.</li>
       <li>Priority coverage cannot be applied retroactively to bookings made after the event has started.</li>
@@ -151,7 +145,7 @@ footer{margin-top:48px;font-size:11px;color:var(--text-muted);text-align:center}
     <p>The website uses <strong>no cookies, no analytics and no advertising trackers</strong>. Fonts and images are served from this domain, so loading a page sends no data to other providers.</p>
 
     <h3>Language preference</h3>
-    <p>When you choose a language, it is saved in your browser's local storage (<code>ic_lang</code>) so the site opens in that language next time. It stays on your device and is never sent to us. You can remove it by clearing your browser's site data.</p>
+    <p>When you choose a language, or the site picks one from your browser settings, it is saved in your browser's local storage (<code>ic_lang</code>) so the site opens in that language next time. The site also remembers there that you have seen the opening film (<code>ic_film</code>), so it plays only once. Both stay on your device and are never sent to us. You can remove them by clearing your browser's site data.</p>
 
     <h3>Bookings and payments</h3>
     <p>When you book, you are taken to SumUp's payment page. SumUp processes your payment details under its own <a href="https://www.sumup.com/en-gb/privacy/" target="_blank" rel="noopener">privacy policy</a>. We receive the order details you enter, such as your name, email address and order notes (for example your table number and category), and use them only to deliver your booking.</p>
@@ -174,7 +168,7 @@ footer{margin-top:48px;font-size:11px;color:var(--text-muted);text-align:center}
     <h3>Your rights</h3>
     <p>Under the Swiss Federal Act on Data Protection (FADP) and, where it applies, the EU GDPR, you can ask for access to, correction of or deletion of your personal data, and object to its processing. Write to <a href="mailto:contact@iconstantine.ch">contact@iconstantine.ch</a>. You can also contact the Swiss Federal Data Protection and Information Commissioner (<a href="https://www.edoeb.admin.ch" target="_blank" rel="noopener">FDPIC</a>).</p>
 
-    <p style="margin-top:24px;font-size:12px;color:var(--text-muted)">Last updated: 24 April 2026</p>
+    <p style="margin-top:26px;font-size:14.5px;color:#A9A395">Last updated: 25 December 2026</p>
   </section>
 
   <footer>iConstantine is a brand of Barbu Media &nbsp;|&nbsp; &copy; 2026</footer>
