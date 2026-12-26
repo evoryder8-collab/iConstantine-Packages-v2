@@ -615,7 +615,9 @@
         'float m(vec2 p){vec2 q=(p-B.xy)/B.zw;return any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))?0.:textureLod(M,q,2.).a;}' +
         'float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}' +
         'float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);return mix(mix(mix(h(i),h(i+e.yxx),f.x),mix(h(i+e.xyx),h(i+e.yyx),f.x),f.y),mix(mix(h(i+e.xxy),h(i+e.yxy),f.x),mix(h(i+e.xyy),h(i+e.yyy),f.x),f.y),f.z);}' +
-        'float film(vec2 u,float l){float a=n(vec3(u*1.7+9.,T*.13)),b=n(vec3(u*4.6+3.,l*.9-T*.34)),c=n(vec3(u*10.,l*1.6-T*.62));return smoothstep(.26,.96,a*.52+b*.48)*(.72+.44*c);}' +
+        /* the same left and right of the lamp: the shimmer lives on, but it never carries the light to one side */
+        'float even(vec2 u,float z){return .5*(n(vec3(u+9.,z))+n(vec3(vec2(-u.x,u.y)+9.,z)));}' +
+        'float film(vec2 u,float l){float a=even(u*1.7,T*.13),b=even(u*4.6,l*.9-T*.34),c=n(vec3(u*10.,l*1.6-T*.62));return smoothstep(.26,.96,a*.52+b*.48)*(.72+.44*c);}' +
         'void main(){vec2 p=vec2(v.x,1.-v.y)*R,d=p-L;float S=B.z,g=length(d),l=g/S;vec2 u=d/max(g,1.),st=-d/40.,s=p+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));float a=0.,w=0.;' +
         'for(int i=0;i<40;i++){float k=1.-float(i)/40.,q=.25+k;a+=q*(1.-m(s));w+=q;s+=st;}a=a/w;a=smoothstep(.12,.95,a);' +
         'float e=.018+.05*min(l,1.);vec3 f=vec3(film(u+vec2(-u.y,u.x)*e,l),film(u,l),film(u-vec2(-u.y,u.x)*e,l));' +
@@ -707,9 +709,9 @@
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, beamT, 0);
         }
         function draw() {
-          /* the lamp sits behind the middle of the head and wanders towards its edge; .47/.40 is the face in the picture, .17 half its width */
+          /* the lamp rests where its light falls evenly left and right of the portrait and only follows the phone or the mouse; .17 is half the width of the head */
           var h = img.offsetHeight,
-            lx = X + S * (0.47 + x * 0.17),
+            lx = X + S * (0.51 + x * 0.17),
             ly = Y + h * (0.4 + y * 0.1),
             peek = Math.pow(Math.min(1, Math.abs(x)), 3);
           function set(g) {
@@ -750,10 +752,9 @@
           last = now;
           T += dt;
           if (lamp < 1 && wrap.classList.contains('sharp')) lamp = Math.min(1, lamp + dt / 1.8);
-          var e = 1 - Math.exp(-dt * (leaning ? 5 : 2.2)),
-            own = fine || leaning ? 0.45 : 1;
-          x += (tx + own * Math.sin(T * 0.23) * 0.8 - x) * e;
-          y += (ty + own * Math.sin(T * 0.17 + 1) * 0.5 - y) * e;
+          var e = 1 - Math.exp(-dt * (leaning ? 5 : 2.2));
+          x += (tx - x) * e;
+          y += (ty - y) * e;
           draw();
           raf = requestAnimationFrame(frame);
         }
@@ -775,8 +776,8 @@
         }).observe(cv);
         document.addEventListener('visibilitychange', go);
         leans.push(function (lx, ly) {
-          tx = lx * 0.8;
-          ty = ly;
+          tx = lx * 0.55;
+          ty = ly * 0.7;
         });
         if (askTilt) askTilt(wrap);
         if (fine && !calm)
