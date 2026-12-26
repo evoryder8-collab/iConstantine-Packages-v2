@@ -47,16 +47,12 @@
   }
   root.classList.add('js');
   /* on a phone the lights follow the hand the way they follow the mouse on a computer: f(x, y), both -1 to 1, right and down. Measured from how the phone is being held, and that middle drifts after the hand, so lying on the sofa works too.
-   iPhones only allow this after a tap and a yes, and remember the answer from page to page; until then a small rocking phone offers it, and the logo and the portrait take the tap as well */
+   iPhones ask the visitor first, and refuse to ask before a finger has touched the page; the first scroll or tap anywhere brings the question up. The answer holds from page to page */
   var leans = [],
-    leaning = false,
-    askTilt = null;
+    leaning = false;
   if (!fine && !calm && window.DeviceOrientationEvent)
     (function () {
-      var mid,
-        turn,
-        before,
-        cues = [];
+      var mid, turn, before, from;
       function read(e) {
         if (e.beta === null || e.gamma === null) return;
         var q = Math.PI / 180,
@@ -93,36 +89,40 @@
         return;
       }
       function ask() {
-        return DeviceOrientationEvent.requestPermission()
-          .then(function (yes) {
+        removeEventListener('touchend', touched);
+        DeviceOrientationEvent.requestPermission().then(
+          function (yes) {
             if (yes === 'granted') listen();
-            askTilt = null;
-            cues.forEach(function (c) {
-              c.remove();
-            });
-          })
-          .catch(function () {});
+          },
+          function () {
+            addEventListener('touchend', touched, { passive: true });
+          },
+        );
       }
-      askTilt = function (box) {
-        var c = document.createElement('button');
-        c.type = 'button';
-        c.className = 'tilt-cue';
-        c.tabIndex = -1;
-        c.setAttribute('aria-hidden', 'true');
-        c.innerHTML =
-          '<svg viewBox="0 0 40 40"><g><rect x="13.5" y="8" width="13" height="24" rx="3.2"/><path d="M18.2 28.5h3.600"/></g><path d="M7 14.5a15 15 0 0 0 0 11M33 14.5a15 15 0 0 1 0 11"/></svg>';
-        box.appendChild(c);
-        cues.push(c);
-        box.addEventListener('click', function () {
-          if (askTilt) ask();
-        });
-      };
-      /* allowed on an earlier page: Safari says yes without asking again. Not asked yet: it says no to a page that asks without a tap, and shows nothing */
+      /* never on the language chooser, which moves on by itself, over the booking window, on a tap that is meant for a link or a button, nor for a touch that began during the opening: the next touch asks instead */
+      function touched(e) {
+        var t = e.changedTouches[0],
+          tap = from && Math.hypot(t.clientX - from.clientX, t.clientY - from.clientY) < 10;
+        if (from && $('.pkg-deck') && !$('dialog[open]') && !(tap && e.target.closest('a,button,input'))) ask();
+      }
+      addEventListener(
+        'touchstart',
+        function (e) {
+          from = opening() ? null : e.changedTouches[0];
+        },
+        { passive: true },
+      );
+      /* allowed on an earlier page: Safari says yes without asking again */
       ask();
     })();
   var still = calm || !root.classList.contains('focusing');
   function filming() {
     return root.classList.contains('film');
+  }
+  /* the logo film down to its last frame, or on later visits the lens finding its focus: nothing may cover it */
+  var hunting = !still;
+  function opening() {
+    return filming() || hunting || !!$('.film-box.on');
   }
   /* now, or as soon as the film opens onto the page */
   function onstage(f) {
@@ -308,6 +308,7 @@
         ],
         ring = $('.scale-ring div');
       function show() {
+        hunting = false;
         root.classList.remove('focusing');
         depth.forEach(function (d) {
           d[0].style.filter = d[0].style.opacity = '';
@@ -452,7 +453,9 @@
         gl.uniform1f(u.Q, 0.62);
         gl.uniform1i(u.A, 1);
         gl.drawArrays(gl.POINTS, 0, N);
-        mark.style.setProperty('--gx', (40 + px * 46).toFixed(1) + '%');
+        [mark, depth[1][0]].forEach(function (e) {
+          e.style.setProperty('--gx', (40 + px * 46).toFixed(1) + '%');
+        });
         mark.style.setProperty('--gy', (34 + py * 46).toFixed(1) + '%');
         /* 84 is the width of one step in .scale-ring b; step 4 is the '2 m' the page rests on */
         if (ring) ring.style.transform = 'translateX(' + (-84 * (4 - focus * 1.7 + Math.min(1, scrollY / H) * 4)).toFixed(1) + 'px)';
@@ -535,6 +538,7 @@
         new IntersectionObserver(function (e) {
           seen = e[e.length - 1].isIntersecting;
           if (seen) go();
+          else hunting = false;
         }).observe(hero);
         document.addEventListener('visibilitychange', go);
         onstage(go);
@@ -563,7 +567,6 @@
           tx = x;
           ty = y;
         });
-        if (askTilt) askTilt(mark);
         hero.addEventListener(
           'pointermove',
           function (e) {
@@ -598,6 +601,7 @@
       }
     })();
   } catch (e) {
+    hunting = false;
     root.classList.remove('focusing');
     console.error(e);
   }
@@ -779,7 +783,6 @@
           tx = lx * 0.55;
           ty = ly * 0.7;
         });
-        if (askTilt) askTilt(wrap);
         if (fine && !calm)
           addEventListener(
             'pointermove',
@@ -862,14 +865,22 @@
   /* the gate and the lost page end here */
   if (!$('.pkg-deck')) return;
 
-  /* ---- package cards: the edge light, and on phones a row as tall as the card in front ---- */
+  /* ---- package cards: the edge light, and on phones a row to swipe, seen through a window as tall as the card in front. An iPhone stops a glide dead, between two cards, when anything around it changes size, so the window waits until the card has landed ---- */
   (function () {
     var cards = all('.pkg-card'),
       deck = $('.pkg-deck'),
       dots = $('.deck-dots'),
+      win = document.createElement('div'),
+      mids = [],
       at = -1,
       width = 0,
+      moving = false,
+      idle = 0,
+      finger = false,
       FIRST = 'authority';
+    win.className = 'pkg-window';
+    deck.before(win);
+    win.append(deck);
     cards.forEach(function (c) {
       var b = c.appendChild(document.createElement('div'));
       b.className = 'brackets';
@@ -891,23 +902,20 @@
     function height(smooth) {
       if (!phone.matches || at < 0) return;
       var s = getComputedStyle(deck);
-      deck.style.transition = smooth && !calm ? 'height .5s var(--ease)' : 'none';
-      deck.style.height = cards[at].offsetHeight + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + 'px';
+      win.style.transition = smooth && !calm ? 'height .5s var(--ease)' : 'none';
+      win.style.height = cards[at].offsetHeight + parseFloat(s.paddingTop) + parseFloat(s.paddingBottom) + 'px';
     }
+    /* size and brightness follow the finger, one card's width from the middle is the far end. Nothing here may repaint a card: moving the edge light as well cost an iPhone every third frame */
     function track() {
       if (!phone.matches) return;
       var mid = deck.scrollLeft + deck.clientWidth / 2,
-        best = 0,
-        near = Infinity,
-        had = at >= 0;
+        best = 0;
       cards.forEach(function (c, i) {
-        var d = c.offsetLeft - deck.offsetLeft + c.offsetWidth / 2 - mid,
-          a = Math.abs(d);
-        if (a < near) {
-          near = a;
-          best = i;
-        }
-        if (!calm) light(c, c.offsetWidth * (0.3 - (d / c.offsetWidth) * 1.4), -10);
+        var far = Math.abs(mids[i] - mid),
+          a = Math.min(1, far / c.offsetWidth);
+        if (far < Math.abs(mids[best] - mid)) best = i;
+        c.style.opacity = 1 - a * 0.5;
+        if (!calm) c.style.transform = 'scale(' + (1 - a * 0.07).toFixed(4) + ')';
       });
       if (best === at) return;
       at = best;
@@ -915,7 +923,22 @@
         c.classList.toggle('on', i === best);
         dots.children[i].classList.toggle('on', i === best);
       });
-      height(had);
+    }
+    /* a new swipe may catch the window still growing: it holds until the row rests again */
+    function move() {
+      if (!moving) {
+        moving = true;
+        win.style.height = win.offsetHeight + 'px';
+        win.style.transition = 'none';
+      }
+      track();
+    }
+    function rest() {
+      var x = mids[at] - deck.clientWidth / 2;
+      if (!phone.matches) return;
+      if (Math.abs(deck.scrollLeft - x) > 2) return deck.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' });
+      moving = false;
+      height(true);
     }
     function arrange() {
       var keep =
@@ -930,12 +953,11 @@
       cards.forEach(function (c) {
         c.style.minHeight = '';
       });
-      deck.style.height = '';
+      win.style.height = '';
       if (!phone.matches) {
         cards.forEach(function (c) {
           c.classList.remove('on');
-          c.style.removeProperty('--lx');
-          c.style.removeProperty('--ly');
+          c.style.opacity = c.style.transform = '';
         });
         return;
       }
@@ -943,7 +965,10 @@
       short.forEach(function (c) {
         c.style.minHeight = tall + 'px';
       });
-      deck.scrollLeft = cards[keep].offsetLeft - deck.offsetLeft - (deck.clientWidth - cards[keep].offsetWidth) / 2;
+      mids = cards.map(function (c) {
+        return c.offsetLeft + c.offsetWidth / 2;
+      });
+      deck.scrollLeft = mids[keep] - deck.clientWidth / 2;
       at = -1;
       track();
       height(false);
@@ -957,7 +982,25 @@
     again();
     addEventListener('resize', again);
     if (document.fonts) document.fonts.ready.then(arrange);
-    deck.addEventListener('scroll', track, { passive: true });
+    deck.addEventListener('scroll', move, { passive: true });
+    if ('onscrollend' in window) deck.addEventListener('scrollend', rest);
+    else {
+      var soon = function () {
+        clearTimeout(idle);
+        if (!finger) idle = setTimeout(rest, 180);
+      };
+      deck.addEventListener('scroll', soon, { passive: true });
+      ['touchstart', 'touchend', 'touchcancel'].forEach(function (n) {
+        deck.addEventListener(
+          n,
+          function () {
+            finger = n === 'touchstart';
+            soon();
+          },
+          { passive: true },
+        );
+      });
+    }
     var size = new ResizeObserver(function () {
       height(false);
     });
@@ -965,32 +1008,23 @@
       size.observe(c);
     });
 
-    /* first look on a phone: the row sways left, right and settles, so it is plain that it can be swiped. Snapping rests meanwhile: Safari would pull the row back against the moving cards */
+    /* first look on a phone: the row sways left, right and settles, so it is plain that it can be swiped. A finger takes over: the lean melts away under it, the swipe itself is never touched */
     if (!calm)
       onstage(function () {
         once([deck], 0, '0px 0px -50% 0px', function () {
           setTimeout(function () {
             if (!phone.matches || cards[at].dataset.tier !== FIRST) return;
-            function snap() {
-              deck.style.scrollSnapType = '';
-            }
-            deck.style.scrollSnapType = 'none';
-            var sway = cards.map(function (c) {
-              return c.animate({ translate: ['0px', '-56px', '40px', '0px'], offset: [0, 0.34, 0.7, 1], easing: 'cubic-bezier(.45,0,.3,1)' }, 1900);
-            });
-            sway[0].onfinish = snap;
-            /* a finger takes over: the lean becomes real scrolling, so nothing jumps and the row snaps from where it is */
+            var sway = deck.animate(
+              { translate: ['0px', '-56px', '40px', '0px'], offset: [0, 0.34, 0.7, 1], easing: 'cubic-bezier(.45,0,.3,1)' },
+              1900,
+            );
             deck.addEventListener(
               'scroll',
               function () {
-                if (sway[0].playState === 'running') {
-                  var lean = parseFloat(getComputedStyle(cards[0]).translate) || 0;
-                  sway.forEach(function (a) {
-                    a.cancel();
-                  });
-                  deck.scrollLeft -= lean;
-                }
-                snap();
+                if (sway.playState !== 'running') return;
+                var lean = getComputedStyle(deck).translate;
+                sway.cancel();
+                deck.animate({ translate: [lean, '0px'] }, { duration: 300, easing: 'ease-out' });
               },
               { passive: true, once: true },
             );
@@ -1019,7 +1053,7 @@
       c.addEventListener(
         'pointermove',
         framed(function (e) {
-          if (e.pointerType !== 'mouse' || !c.matches(':hover')) return;
+          if (e.pointerType !== 'mouse' || phone.matches || !c.matches(':hover')) return;
           var r = c.getBoundingClientRect(),
             x = (e.clientX - r.left) / r.width - 0.5,
             y = (e.clientY - r.top) / r.height - 0.5;
@@ -1028,7 +1062,7 @@
         }),
       );
       c.addEventListener('pointerleave', function () {
-        c.style.transition = c.style.transform = '';
+        if (!phone.matches) c.style.transition = c.style.transform = '';
       });
     });
     all('.btn-book:enabled,.btn-addon,.social-link').forEach(function (b) {
@@ -1243,7 +1277,13 @@
 
     win.addEventListener('close', wipe.rest);
     /* the photos are fetched when the packages come near, so the window opens on them */
-    once([$('.pkg-deck')], 0, '600px', wipe.fetch);
+    /* every card's picture is there before the first swipe: left to load on sight, an iPhone can show a card without one */
+    once([$('.pkg-deck')], 0, '600px', function () {
+      wipe.fetch();
+      all('.pkg-thumb img').forEach(function (i) {
+        i.loading = 'eager';
+      });
+    });
 
     if (!calm)
       win.addEventListener(
