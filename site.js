@@ -46,6 +46,80 @@
     });
   }
   root.classList.add('js');
+  /* on a phone the lights follow the hand the way they follow the mouse on a computer: f(x, y), both -1 to 1, right and down. Measured from how the phone is being held, and that middle drifts after the hand, so lying on the sofa works too.
+   iPhones only allow this after a tap and a yes, and remember the answer from page to page; until then a small rocking phone offers it, and the logo and the portrait take the tap as well */
+  var leans = [],
+    leaning = false,
+    askTilt = null;
+  if (!fine && !calm && window.DeviceOrientationEvent)
+    (function () {
+      var mid,
+        turn,
+        before,
+        cues = [];
+      function read(e) {
+        if (e.beta === null || e.gamma === null) return;
+        var q = Math.PI / 180,
+          b = e.beta * q,
+          g = e.gamma * q,
+          a = (window.orientation !== undefined ? window.orientation : screen.orientation ? screen.orientation.angle : 0) * q,
+          u = -Math.cos(b) * Math.sin(g),
+          v = Math.sin(b);
+        /* where up is, seen from the screen: towards its right, its top, and out of the glass */
+        var up = [u * Math.cos(a) - v * Math.sin(a), u * Math.sin(a) + v * Math.cos(a), Math.cos(b) * Math.cos(g)];
+        if (a !== turn) {
+          turn = a;
+          mid = up;
+          before = e.timeStamp;
+        }
+        var k = 1 - Math.exp(-Math.min(100, e.timeStamp - before) / 5000);
+        before = e.timeStamp;
+        mid = mid.map(function (m, i) {
+          return m + (up[i] - m) * k;
+        });
+        function span(n) {
+          return Math.max(-1, Math.min(1, n / 0.27));
+        }
+        leaning = true;
+        leans.forEach(function (f) {
+          f(span(mid[0] - up[0]), span(mid[2] * up[1] - mid[1] * up[2]));
+        });
+      }
+      function listen() {
+        addEventListener('deviceorientation', read);
+      }
+      if (!DeviceOrientationEvent.requestPermission) {
+        listen();
+        return;
+      }
+      function ask() {
+        return DeviceOrientationEvent.requestPermission()
+          .then(function (yes) {
+            if (yes === 'granted') listen();
+            askTilt = null;
+            cues.forEach(function (c) {
+              c.remove();
+            });
+          })
+          .catch(function () {});
+      }
+      askTilt = function (box) {
+        var c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'tilt-cue';
+        c.tabIndex = -1;
+        c.setAttribute('aria-hidden', 'true');
+        c.innerHTML =
+          '<svg viewBox="0 0 40 40"><g><rect x="13.5" y="8" width="13" height="24" rx="3.2"/><path d="M18.2 28.5h3.600"/></g><path d="M7 14.5a15 15 0 0 0 0 11M33 14.5a15 15 0 0 1 0 11"/></svg>';
+        box.appendChild(c);
+        cues.push(c);
+        box.addEventListener('click', function () {
+          if (askTilt) ask();
+        });
+      };
+      /* allowed on an earlier page: Safari says yes without asking again. Not asked yet: it says no to a page that asks without a tap, and shows nothing */
+      ask();
+    })();
   var still = calm || !root.classList.contains('focusing');
   function filming() {
     return root.classList.contains('film');
@@ -169,6 +243,57 @@
       });
     })();
 
+  /* the WebGL steps both lights share: behind the logo and behind the portrait */
+  var V = '#version 300 es\nin vec2 a;out vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}';
+  function kit(gl) {
+    function prog(v, f) {
+      var p = gl.createProgram();
+      [
+        [gl.VERTEX_SHADER, v],
+        [gl.FRAGMENT_SHADER, f],
+      ].forEach(function (x) {
+        var s = gl.createShader(x[0]);
+        gl.shaderSource(s, x[1]);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      });
+      gl.bindAttribLocation(p, 0, 'a');
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
+      var u = {};
+      for (var i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
+        var k = gl.getActiveUniform(p, i).name;
+        u[k] = gl.getUniformLocation(p, k);
+      }
+      return { p: p, u: u };
+    }
+    function buf(data, size) {
+      var a = gl.createVertexArray();
+      gl.bindVertexArray(a);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, size, gl.FLOAT, false, 0, 0);
+      return a;
+    }
+    function tex(unit) {
+      var t = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      [
+        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+      ].forEach(function (p) {
+        gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]);
+      });
+      return t;
+    }
+    return { prog: prog, buf: buf, tex: tex };
+  }
+
   /* opening: gold light behind the official logo, dust with real depth of field, tap or point to refocus. Decoration only: if it fails, everything below still runs */
   try {
     (function () {
@@ -199,7 +324,10 @@
         plain();
         return;
       }
-      var V = '#version 300 es\nin vec2 a;out vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0,1);}';
+      var k = kit(gl),
+        prog = k.prog,
+        buf = k.buf,
+        tex = k.tex;
       /* light shafts: walk from each pixel towards the light and see how much the logo lets through */
       var RAYS =
         '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;uniform vec2 R,L;uniform vec4 B;uniform float T;uniform sampler2D M;' +
@@ -224,43 +352,12 @@
       var PF =
         '#version 300 es\nprecision highp float;in float w,b;in vec3 c;out vec4 o;void main(){vec2 q=abs(gl_PointCoord*2.-1.);float d=mix(length(q),max(q.x*.866+q.y*.5,q.y)/.92,smoothstep(3.,9.,w)),e=max(3./w,.05);' +
         'float f=smoothstep(1.,1.-e,d)*mix(1.,.55+.6*smoothstep(.62,.95,d),smoothstep(8.,24.,w));o=vec4(c*b*f,1);}';
-      function prog(v, f) {
-        var p = gl.createProgram();
-        [
-          [gl.VERTEX_SHADER, v],
-          [gl.FRAGMENT_SHADER, f],
-        ].forEach(function (x) {
-          var s = gl.createShader(x[0]);
-          gl.shaderSource(s, x[1]);
-          gl.compileShader(s);
-          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(gl.getShaderInfoLog(s));
-          gl.attachShader(p, s);
-        });
-        gl.bindAttribLocation(p, 0, 'a');
-        gl.linkProgram(p);
-        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-        var u = {};
-        for (var i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) {
-          var k = gl.getActiveUniform(p, i).name;
-          u[k] = gl.getUniformLocation(p, k);
-        }
-        return { p: p, u: u };
-      }
       var rays = prog(V, RAYS),
         comp = prog(V, SHOW),
         dust = prog(PV, PF);
       if (!rays || !comp || !dust) {
         plain();
         return;
-      }
-      function buf(data, size) {
-        var a = gl.createVertexArray();
-        gl.bindVertexArray(a);
-        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-        gl.enableVertexAttribArray(0);
-        gl.vertexAttribPointer(0, size, gl.FLOAT, false, 0, 0);
-        return a;
       }
       var quad = buf([-1, -1, 3, -1, -1, 3], 2),
         N = phone.matches ? 130 : 260,
@@ -270,20 +367,6 @@
         pts.push(Math.random(), Math.random(), z * Math.abs(z) * 0.4 + z * 0.6, Math.random());
       }
       var cloud = buf(pts, 4);
-      function tex(unit) {
-        var t = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        [
-          [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-          [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-          [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-          [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-        ].forEach(function (p) {
-          gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]);
-        });
-        return t;
-      }
       var maskT = tex(0),
         rayT = tex(1),
         fbo = gl.createFramebuffer(),
@@ -415,8 +498,8 @@
             show();
           }
         } else focus += (aim - focus) * (1 - Math.exp(-dt * 3.4));
-        var idle = fine ? 0 : 1,
-          e = 1 - Math.exp(-dt * 3);
+        var idle = fine ? 0 : leaning ? 0.2 : 1,
+          e = 1 - Math.exp(-dt * (leaning ? 6 : 3));
         px += (tx + idle * Math.sin(clock * 0.31) * 0.55 - px) * e;
         py += (ty + idle * Math.sin(clock * 0.23 + 1) * 0.4 - py) * e;
         mark.style.transform = 'translate3d(' + (px * 9).toFixed(2) + 'px,' + (py * 7).toFixed(2) + 'px,0)';
@@ -476,6 +559,11 @@
       }
 
       if (!calm) {
+        leans.push(function (x, y) {
+          tx = x;
+          ty = y;
+        });
+        if (askTilt) askTilt(mark);
         hero.addEventListener(
           'pointermove',
           function (e) {
@@ -513,6 +601,210 @@
     root.classList.remove('focusing');
     console.error(e);
   }
+
+  /* behind the lens: an unseen projector right behind the head, shining at the visitor. The portrait itself blocks the lamp, so the beams come round the hair and shoulders.
+   Decoration only: without WebGL the plain glow in the stylesheet stays */
+  try {
+    (function () {
+      var wrap = $('.filmmaker-portrait-wrap'),
+        img = wrap && $('.filmmaker-portrait', wrap);
+      if (!img) return;
+      /* beams, at a third of the size: how much lamp reaches each point past the portrait, times the film running through the gate. Red, green and blue leave the glass at slightly different angles, which is what makes the rainbow edges */
+      var BEAM =
+        '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;uniform vec2 R,L;uniform vec4 B;uniform float T,K;uniform sampler2D M;' +
+        'float m(vec2 p){vec2 q=(p-B.xy)/B.zw;return any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))?0.:textureLod(M,q,2.).a;}' +
+        'float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}' +
+        'float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec2 e=vec2(0,1);return mix(mix(mix(h(i),h(i+e.yxx),f.x),mix(h(i+e.xyx),h(i+e.yyx),f.x),f.y),mix(mix(h(i+e.xxy),h(i+e.yxy),f.x),mix(h(i+e.xyy),h(i+e.yyy),f.x),f.y),f.z);}' +
+        'float film(vec2 u,float l){float a=n(vec3(u*1.7+9.,T*.13)),b=n(vec3(u*4.6+3.,l*.9-T*.34)),c=n(vec3(u*10.,l*1.6-T*.62));return smoothstep(.26,.96,a*.52+b*.48)*(.72+.44*c);}' +
+        'void main(){vec2 p=vec2(v.x,1.-v.y)*R,d=p-L;float S=B.z,g=length(d),l=g/S;vec2 u=d/max(g,1.),st=-d/40.,s=p+st*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))));float a=0.,w=0.;' +
+        'for(int i=0;i<40;i++){float k=1.-float(i)/40.,q=.25+k;a+=q*(1.-m(s));w+=q;s+=st;}a=a/w;a=smoothstep(.12,.95,a);' +
+        'float e=.018+.05*min(l,1.);vec3 f=vec3(film(u+vec2(-u.y,u.x)*e,l),film(u,l),film(u-vec2(-u.y,u.x)*e,l));' +
+        'float air=.72+.5*n(vec3(p/S*3.1-vec2(T*.05,T*.03),T*.07));' +
+        'o=vec4(f*a*air*exp(-l*1.55)*K,1);}';
+      /* what the eye gets: warm lamp, prism edges, the hologram that turns with the viewer, and the glare that spills over the outline when the lamp nearly peeks out */
+      var LOOK =
+        '#version 300 es\nprecision highp float;in vec2 v;out vec4 o;uniform vec2 R,L,P;uniform vec4 B;uniform float T,K,Q,F;uniform sampler2D A,M;' +
+        'void main(){vec2 p=vec2(v.x,1.-v.y)*R,d=p-L,e=4./R;float S=B.z,l=length(d)/S;vec3 a=(texture(A,v).rgb*2.+texture(A,v+e*vec2(1,.4)).rgb+texture(A,v-e*vec2(1,.4)).rgb+texture(A,v+e*vec2(-.4,1)).rgb+texture(A,v-e*vec2(-.4,1)).rgb)/6.;' +
+        'a*=.40*exp(-l*2.4);float b=dot(a,vec3(.34,.4,.26));vec3 c=mix(vec3(1.,.60,.21),vec3(1.,.90,.70),smoothstep(.04,.5,b))*b*2.1+(a-b)*vec3(1.5,.8,2.2);' +
+        'float g=atan(d.y,d.x);vec3 i=.5+.5*cos(6.2832*(l*1.5+sin(g*2.+T*.11)*.22+P.x*.45-P.y*.3-T*.035+vec3(0.,.33,.62)));c+=(i*.8+.1)*vec3(1.,.56,1.2)*(b*.85+.03)*smoothstep(.16,.42,l)*exp(-l*1.5)*1.25*K;' +
+        'float r=exp(-l*l*17.);c+=vec3(1.,.70,.32)*r*(.15+Q*.05)*K+vec3(1.,.55,.20)*exp(-l*4.2)*.10*K;' +
+        'float y=abs(d.y)/S,x=abs(d.x)/S;c+=mix(vec3(1.,.76,.44),vec3(.55,.62,1.),smoothstep(.15,.9,x))*(exp(-y*y*2600.)*.08+exp(-y*30.)*.03)*exp(-x*4.4)*(.42+Q*.3)*K;' +
+        'vec2 q=(p-B.xy)/B.zw;float k=any(lessThan(q,vec2(0)))||any(greaterThan(q,vec2(1)))?0.:textureLod(M,q,0.).a,j=k*(1.-smoothstep(.46,.94,textureLod(M,q,3.7).a));c*=1.-.995*k*(1.-j);c+=vec3(1.,.70,.34)*j*exp(-l*2.6)*(.18+Q*.08)*K;' +
+        'vec2 z=abs(v*2.-1.);c*=smoothstep(1.,.42,length(v*2.-1.))*mix(1.,smoothstep(1.08,.70,(p.y-B.y)/B.w),F);c=1.-exp(-c*1.25);c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233))+T)*43758.5)-.5)/170.;c=max(c,0.);o=vec4(c,max(c.r,max(c.g,c.b)));}';
+      /* dust in the beam: carried slowly out of the lens towards the visitor, glinting as each speck turns, brightest where a beam hits it */
+      var DUST =
+        '#version 300 es\nin vec4 a;uniform vec2 R,L,P;uniform vec4 B;uniform float T,D,K;uniform sampler2D A,M;out vec4 c;out float w;' +
+        'void main(){float z=fract(a.z-T*(.012+.016*a.w)),y=mix(.34,2.3,z*z*.55+z*.45);vec2 q=(a.xy*2.-1.)*.95+vec2(sin(T*.21+a.w*40.),cos(T*.17+a.w*23.))*.035;vec2 p=L+q/y*B.z*.86-P*B.z*.05/y;' +
+        'float k=abs(1./y-1.05);w=1.5+pow(fract(a.w*9.),3.)*2.6+k*k*10.;gl_PointSize=(w+1.)*D;vec2 n=p/R;gl_Position=vec4(n.x*2.-1.,1.-n.y*2.,0,1);vec3 l=texture(A,vec2(n.x,1.-n.y)).rgb;float t=.5+.5*sin(T*(.7+a.w*1.9)+a.w*70.);' +
+        'vec2 m=(p-B.xy)/B.zw;float s=any(lessThan(m,vec2(0)))||any(greaterThan(m,vec2(1)))?0.:textureLod(M,m,2.).a;' +
+        'float b=(.14+min(dot(l,vec3(.33)),.55)*8.5)*(.34+2.1*t*t*t*t)/(1.+w*w*.045)*smoothstep(0.,.12,z)*smoothstep(1.,.86,z)*exp(-length(p-L)/B.z*.75)*(1.-s*.97)*K;' +
+        'c=vec4(mix(vec3(1.,.83,.52),.55+.45*cos(6.2832*(a.w*5.+P.x*.4+vec3(0.,.33,.62))),step(.72,fract(a.w*31.))*.75),1)*b;}';
+      var SPECK =
+        '#version 300 es\nprecision highp float;in vec4 c;in float w;out vec4 o;void main(){float d=length(gl_PointCoord*2.-1.);o=c*mix(exp(-d*d*4.),smoothstep(1.,.72,d)*(.6+.4*smoothstep(.4,.9,d)),smoothstep(4.,9.,w));}';
+
+      function build() {
+        var cv = document.createElement('canvas'),
+          gl = cv.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
+        if (!gl) return;
+        var k = kit(gl),
+          beam = k.prog(V, BEAM),
+          look = k.prog(V, LOOK),
+          dust = k.prog(DUST, SPECK);
+        if (!beam || !look || !dust) return;
+        var quad = k.buf([-1, -1, 3, -1, -1, 3], 2),
+          N = phone.matches ? 260 : 560,
+          pts = [];
+        for (var i = 0; i < N * 4; i++) pts.push(Math.random());
+        var cloud = k.buf(pts, 4),
+          maskT = k.tex(0),
+          beamT = k.tex(1),
+          fbo = gl.createFramebuffer();
+        var m = document.createElement('canvas');
+        m.width = 256;
+        m.height = Math.round((256 * img.naturalHeight) / img.naturalWidth);
+        m.getContext('2d').drawImage(img, 0, 0, m.width, m.height);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, maskT);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        cv.className = 'projector';
+        cv.setAttribute('aria-hidden', 'true');
+        wrap.insertBefore(cv, $('.frame', wrap));
+        wrap.classList.add('projecting');
+        var W,
+          H,
+          X,
+          Y,
+          S,
+          D,
+          rw,
+          rh,
+          x = 0,
+          y = 0,
+          tx = 0,
+          ty = 0,
+          T = 40,
+          lamp = calm ? 1 : 0,
+          raf = 0,
+          last = 0,
+          seen = false;
+        function measure() {
+          if (S === wrap.offsetWidth) return;
+          S = wrap.offsetWidth;
+          W = cv.offsetWidth;
+          H = cv.offsetHeight;
+          X = (W - S) / 2;
+          Y = H / 2 - wrap.offsetHeight * 0.42;
+          D = Math.min(devicePixelRatio || 1, 1.5, 1900 / W);
+          cv.width = Math.round(W * D);
+          cv.height = Math.round(H * D);
+          rw = Math.round(W / 3);
+          rh = Math.round(H / 3);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, rw, rh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, beamT, 0);
+        }
+        function draw() {
+          /* the lamp sits behind the middle of the head and wanders towards its edge; .47/.40 is the face in the picture, .17 half its width */
+          var h = img.offsetHeight,
+            lx = X + S * (0.47 + x * 0.17),
+            ly = Y + h * (0.4 + y * 0.1),
+            peek = Math.pow(Math.min(1, Math.abs(x)), 3);
+          function set(g) {
+            var u = g.u;
+            gl.useProgram(g.p);
+            gl.uniform2f(u.R, W, H);
+            gl.uniform2f(u.L, lx, ly);
+            gl.uniform4f(u.B, X, Y, S, h);
+            gl.uniform1f(u.T, T);
+            gl.uniform1f(u.K, lamp * (0.97 + 0.03 * Math.sin(T * 17) * Math.sin(T * 7.3)));
+            gl.uniform2f(u.P || null, x, y);
+            gl.uniform1f(u.Q || null, peek);
+            gl.uniform1f(u.D || null, D);
+            gl.uniform1f(u.F || null, phone.matches ? 0.85 : 0);
+            gl.uniform1i(u.M || null, 0);
+            gl.uniform1i(u.A || null, 1);
+          }
+          gl.disable(gl.BLEND);
+          gl.bindVertexArray(quad);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.viewport(0, 0, rw, rh);
+          set(beam);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, cv.width, cv.height);
+          set(look);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+          gl.bindVertexArray(cloud);
+          set(dust);
+          gl.drawArrays(gl.POINTS, 0, N);
+        }
+        function frame(now) {
+          raf = 0;
+          if (!seen || document.hidden) return;
+          var dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+          last = now;
+          T += dt;
+          if (lamp < 1 && wrap.classList.contains('sharp')) lamp = Math.min(1, lamp + dt / 1.8);
+          var e = 1 - Math.exp(-dt * (leaning ? 5 : 2.2)),
+            own = fine || leaning ? 0.45 : 1;
+          x += (tx + own * Math.sin(T * 0.23) * 0.8 - x) * e;
+          y += (ty + own * Math.sin(T * 0.17 + 1) * 0.5 - y) * e;
+          draw();
+          raf = requestAnimationFrame(frame);
+        }
+        function go() {
+          if (!raf && !calm) {
+            last = performance.now();
+            raf = requestAnimationFrame(frame);
+          }
+        }
+        measure();
+        if (calm) draw();
+        new ResizeObserver(function () {
+          measure();
+          if (calm) draw();
+        }).observe(wrap);
+        new IntersectionObserver(function (es) {
+          seen = es[es.length - 1].isIntersecting;
+          if (seen) go();
+        }).observe(cv);
+        document.addEventListener('visibilitychange', go);
+        leans.push(function (lx, ly) {
+          tx = lx * 0.8;
+          ty = ly;
+        });
+        if (askTilt) askTilt(wrap);
+        if (fine && !calm)
+          addEventListener(
+            'pointermove',
+            function (ev) {
+              if (ev.pointerType === 'mouse') {
+                tx = ((ev.clientX / innerWidth) * 2 - 1) * 0.8;
+                ty = (ev.clientY / innerHeight) * 2 - 1;
+              }
+            },
+            { passive: true },
+          );
+        cv.addEventListener('webglcontextlost', function () {
+          cancelAnimationFrame(raf);
+          raf = 1;
+          cv.remove();
+          wrap.classList.remove('projecting');
+        });
+      }
+      once([wrap], 0, '600px 0px', function () {
+        img
+          .decode()
+          .then(build)
+          .catch(function () {});
+      });
+    })();
+  } catch (e) {}
 
   /* autofocus brackets */
   if (fine && !calm) {
@@ -1069,12 +1361,16 @@
             var r = g.getBoundingClientRect();
             if (r.bottom > -200 && r.top < innerHeight + 200) light(g, e.clientX - r.left, e.clientY - r.top);
           });
-          var w = $('.filmmaker-portrait-wrap');
-          w.style.setProperty('--tilt-x', ((e.clientY / innerHeight - 0.5) * -9).toFixed(2) + 'deg');
-          w.style.setProperty('--tilt-y', ((e.clientX / innerWidth - 0.5) * 12).toFixed(2) + 'deg');
+          swing((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
         }),
         { passive: true },
       );
+    function swing(x, y) {
+      var w = $('.filmmaker-portrait-wrap');
+      w.style.setProperty('--tilt-x', (y * -4.5).toFixed(2) + 'deg');
+      w.style.setProperty('--tilt-y', (x * 6).toFixed(2) + 'deg');
+    }
+    leans.push(swing);
 
     /* camera readouts: the settings change with the section, the clock runs while it can be seen */
     var hud = $('#exposureHud'),
