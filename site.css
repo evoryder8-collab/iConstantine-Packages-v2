@@ -1170,6 +1170,7 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   letter-spacing: 0.09em;
   line-height: 1.3;
   text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
   color: var(--cream);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.035));
@@ -1195,7 +1196,7 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   transform: skewX(-15deg);
   background: linear-gradient(105deg, transparent 30%, rgba(255, 244, 214, 0.24) 55%, transparent 80%);
 }
-.pkg-card:hover .btn-book:enabled::before {
+.pkg-card:hover .btn-book::before {
   animation: gleam 1.5s var(--ease);
 }
 @keyframes gleam {
@@ -1223,23 +1224,20 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
     inset 0 1px 0 rgba(255, 255, 255, 0.28),
     0 18px 40px -16px rgba(88, 112, 235, 0.8);
 }
-.btn-book:disabled {
-  cursor: default;
-  filter: none;
-  color: #8e897e;
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: none;
-}
 [data-tier='ultimate'] .btn-book {
-  color: #d6d6e0;
-  border: 1px dashed rgba(236, 238, 250, 0.34);
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 7px, rgba(255, 255, 255, 0.07) 7px 14px);
+  color: #101014;
+  border-color: #fafaff;
+  background: linear-gradient(100deg, #acacb9, #f3f3f8 38%, #d8d8e2 62%, #a0a0ad);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 18px 40px -14px rgba(214, 216, 235, 0.5);
 }
-.btn-book svg {
-  width: 12px;
-  height: 12px;
-  flex-shrink: 0;
+.book-note {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  color: #b9b9c6;
 }
 .btn-details {
   min-height: 44px;
@@ -1295,10 +1293,11 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   width: 200px;
   padding: 7px 0;
   transform: rotate(45deg);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 800;
   line-height: 1.2;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
@@ -1751,6 +1750,12 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   font-size: 0.42em;
   font-weight: 400;
 }
+.addon-price small {
+  display: block;
+  margin-top: 7px;
+  font: 500 14px/1.3 var(--font-body);
+  -webkit-text-fill-color: #c9c2b2;
+}
 .btn-addon,
 .btn-upgrade {
   display: inline-flex;
@@ -1825,6 +1830,7 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
 }
 .addon-body .addon-price {
   margin: 0;
+  text-align: left;
 }
 html:not(.js) .wipe {
   --x: 50;
@@ -2560,6 +2566,9 @@ html:not(.js) .wipe {
   display: flex;
   flex-direction: column;
 }
+.booking:focus {
+  outline: 0;
+}
 .booking::backdrop {
   background: rgba(2, 2, 4, 0.78);
   -webkit-backdrop-filter: blur(14px);
@@ -2625,9 +2634,10 @@ html:not(.js) .wipe {
 .booking-close:hover {
   border-color: var(--gold-light);
 }
+/* auto, not 0: an iPhone takes 0 literally and folds the text away */
 .booking-scroll {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2792,21 +2802,29 @@ html:not(.js) .wipe {
   opacity: 0.9;
 }
 .btn-back {
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  background: none;
-  font: 500 14.5px var(--font-body);
-  color: #c9c2b2;
+  min-height: 46px;
+  padding: 8px 26px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.045);
+  font: 500 14.5px/1.3 var(--font-body);
+  color: #b4aea1;
   cursor: pointer;
+  transition:
+    color 0.3s,
+    border-color 0.3s,
+    background 0.3s;
 }
 .btn-back:hover {
-  color: var(--gold-light);
+  color: var(--cream);
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 /* the retouching offer: the photo leads, the question stands beside it */
 .offer,
-.booking[data-step='offer'] > :is(.booking-scroll, .booking-foot) {
+.assign,
+.booking:not([data-step='review']) > :is(.booking-scroll, .booking-foot) {
   display: none;
 }
 .booking[data-step='offer'] {
@@ -3003,6 +3021,9 @@ html:not(.js) .wipe {
   line-height: 1.65;
   color: #d3ccbc;
 }
+.offer-copy .btn-back {
+  align-self: center;
+}
 .offer-copy .btn-agree {
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -3010,21 +3031,127 @@ html:not(.js) .wipe {
   font-family: var(--font-body);
   cursor: pointer;
 }
-/* package and retouching as two payments: numbered, so neither is missed */
-.booking.two .booking-foot :is(.btn-agree, .btn-upgrade)::before {
-  content: '1';
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  font-size: 13px;
-  font-weight: 700;
-  border: 1.5px solid;
+/* retouching ordered from its own card: which package is it for */
+.booking[data-step='assign'] {
+  width: min(560px, calc(100vw - 32px));
 }
-.booking.two .booking-foot .btn-upgrade::before {
-  content: '2';
+.booking[data-step='assign'] .assign {
+  display: grid;
+  gap: 10px;
+  padding: 44px 34px 34px;
+  overflow-y: auto;
+}
+.assign h2 {
+  padding-right: 44px;
+  font-family: var(--font-display);
+  font-size: clamp(25px, 2.7vw, 32px);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cream);
+  text-wrap: balance;
+}
+.assign p {
+  text-wrap: balance;
+  margin-bottom: 12px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #c9c2b2;
+}
+.assign-list {
+  display: grid;
+  gap: 12px;
+}
+.assign-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  width: 100%;
+  padding: 9px 20px 9px 9px;
+  border: 1px solid rgba(244, 213, 141, 0.26);
+  border-radius: 18px;
+  font-family: var(--font-body);
+  text-align: left;
+  text-decoration: none;
+  color: var(--cream);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.15), rgba(212, 175, 55, 0.045));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+.assign-row img {
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.assign-row b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.assign-row {
+  position: relative;
+}
+.assign-row i {
+  position: absolute;
+  top: -9px;
+  right: 18px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #1a1203;
+  background: linear-gradient(135deg, #b08f2f, #e2bc4e);
+}
+.assign-row small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: #b4aea1;
+}
+.assign-row strong {
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #f7e3ae;
+}
+.assign-only {
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-top: 8px;
+  padding: 11px 20px;
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .assign-list .assign-row:hover {
+    border-color: #f4d58d;
+    background: linear-gradient(180deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.1));
+  }
+  .assign-only:hover {
+    border-color: rgba(255, 255, 255, 0.26);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+.assign-only b {
+  font-size: 15px;
+  font-weight: 500;
+  color: #d3ccbc;
+}
+.assign-only strong {
+  font-size: 16px;
+  font-weight: 600;
+  color: #c9c2b2;
 }
 .booking-extra {
   display: inline-flex;
@@ -3318,9 +3445,21 @@ html:not(.js) .wipe {
     padding: 14px 22px calc(8px + env(safe-area-inset-bottom));
     gap: 8px;
   }
-  .booking[data-step='offer'] {
+  .booking[data-step] {
     width: 100%;
+  }
+  .booking[data-step='offer'] {
     height: 94dvh;
+  }
+  .booking[data-step='assign'] .assign {
+    padding: 34px 20px calc(24px + env(safe-area-inset-bottom));
+  }
+  .assign-row {
+    gap: 13px;
+    padding-right: 16px;
+  }
+  .assign-only {
+    padding-left: 16px;
   }
   .booking[data-step='offer'] .offer {
     display: flex;
@@ -3363,7 +3502,7 @@ html:not(.js) .wipe {
   .offer-copy {
     flex: none;
     gap: 8px;
-    padding: 8px 22px calc(6px + env(safe-area-inset-bottom));
+    padding: 8px 22px calc(14px + env(safe-area-inset-bottom));
     text-align: center;
     overflow: visible;
   }
@@ -3426,6 +3565,42 @@ html:not(.js) .wipe {
   }
 }
 @media (max-height: 620px) and (max-width: 559px) {
+  .booking[data-step='assign'] .assign {
+    padding: 24px 18px calc(12px + env(safe-area-inset-bottom));
+    gap: 7px;
+  }
+  .assign h2 {
+    font-size: 22px;
+  }
+  .assign p {
+    margin-bottom: 7px;
+    font-size: 14.5px;
+    line-height: 1.4;
+  }
+  .assign-list {
+    gap: 10px;
+  }
+  .assign-row {
+    padding-block: 6px;
+  }
+  .assign-row:not(.assign-only) {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+  .assign-row img {
+    width: 52px;
+    height: 52px;
+  }
+  .assign-only {
+    margin-top: 4px;
+    padding-block: 8px;
+  }
+  .offer-copy {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  .offer-copy .btn-back {
+    padding: 6px 14px;
+    font-size: 14px;
+  }
   .offer-copy p {
     font-size: 14px;
     line-height: 1.45;
@@ -3467,9 +3642,6 @@ html:not(.js) .wipe {
     padding: 0;
     border: 0;
   }
-  .offer-copy .btn-back {
-    width: 100%;
-  }
   .booking .wipe-tag {
     bottom: 30px;
   }
@@ -3498,7 +3670,7 @@ html:not(.js) .wipe {
   .btn-back {
     width: auto;
     min-height: 40px;
-    padding: 0 6px;
+    padding: 0 16px;
   }
   .btn-agree,
   .btn-upgrade {

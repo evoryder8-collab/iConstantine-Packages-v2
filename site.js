@@ -1065,7 +1065,7 @@
         if (!phone.matches) c.style.transition = c.style.transform = '';
       });
     });
-    all('.btn-book:enabled,.btn-addon,.social-link').forEach(function (b) {
+    all('.btn-book,.btn-addon,.social-link').forEach(function (b) {
       b.addEventListener('pointermove', function (e) {
         if (e.pointerType !== 'mouse') return;
         var r = b.getBoundingClientRect(),
@@ -1192,87 +1192,117 @@
     once([shown.box], 0.5, '0px', shown.play);
   });
 
-  /* ---- booking window: the card, opened. Essential and Authority first see what retouching does ---- */
+  /* ---- booking window: the card, opened. Packages with photos first show what retouching does; the retouching card first asks which package it is for ---- */
   (function () {
     var win = $('#booking'),
       agree = $('#mAgree'),
       up = $('#mUpgrade'),
       extra = $('#mExtra'),
+      only = $('.assign-only', win),
       retouch = $('#addon-retouch'),
-      PAY = 'https://pay.sumup.com/b2c/';
-    /* retouching is offered with these packages; its name, price and own link are read from its card on the page, so a new price goes there
-   (and in the sentence inside the package card that mentions it).
-   The value is one SumUp link for package and retouching together (its amount lives in SumUp). Authority has none yet, so its retouching is a second payment */
-    var UP = { essential: 'QFHCYD1N', authority: '' };
+      PAY = 'https://pay.sumup.com/r/s/';
+    /* one SumUp link for package and retouching together, its amount lives in SumUp. Names and prices shown here are read from the cards on the page,
+   so a new price goes there (and in the sentence inside the package card that mentions it) */
+    var UP = { essential: 'QFHCYD1N', authority: 'Q57OWUK3', showcase: 'Q68ZT3JH' };
     /* the number in '430 CHF' or '+119 CHF' */
     function chf(e) {
       return +e.textContent.replace(/\D/g, '');
     }
-    var tier,
-      price,
+    var plus = chf($('.addon-price', retouch)),
+      tier,
       link,
       down,
       wipe = wiper($('.wipe', win));
+    /* the window itself takes the focus: Safari would ring the close button, the last thing to point at */
+    function show() {
+      win.showModal();
+      win.focus();
+    }
+    function step(name, title) {
+      win.dataset.step = name;
+      win.setAttribute('aria-labelledby', title);
+    }
+    function fill(card) {
+      tier = win.dataset.tier = card.dataset.tier;
+      link = $('.btn-book', card).dataset.pay;
+      $('.booking-photo').src = $('.pkg-thumb img', card).src;
+      $('#mTier').textContent = $('.pkg-tier-name', card).textContent;
+      $('#mPrice').innerHTML = $('.pkg-price', card).innerHTML;
+      $('#mTag').textContent = $('.pkg-tagline', card).textContent;
+      $('#mBody').innerHTML = $('.pkg-expand-inner', card).innerHTML;
+    }
     function review(added) {
-      var pay = UP[tier],
-        plus = chf($('.addon-price', retouch)),
-        base = chf($('#mPrice')),
+      var base = chf($('#mPrice')),
         total = base + plus + ' CHF';
-      var both = added && pay,
-        second = added && !pay,
-        again = !added && pay; /* paid together; paid as a second step; declined, but still on offer below */
-      win.dataset.step = 'review';
-      win.setAttribute('aria-labelledby', 'mTier');
+      step('review', 'mTier');
       wipe.rest();
       extra.hidden = !added;
       if (added) extra.textContent = $('.addon-name', retouch).textContent + ' +' + plus + ' CHF';
-      agree.href = both ? PAY + pay : link;
-      $('#mTotal').textContent = both ? total : price;
-      up.hidden = !second && !again;
-      win.classList.toggle('two', !!second);
+      agree.href = added ? PAY + UP[tier] : link;
+      $('#mTotal').textContent = added ? total : $('#mPrice').textContent.trim();
+      up.hidden = added || !UP[tier]; /* declined, but still on offer below */
       if (!up.hidden) {
-        up.href = again ? PAY + pay : $('.btn-addon', retouch).href;
+        up.href = PAY + UP[tier];
         up.textContent = up.dataset.label + ' ';
-        up.appendChild(document.createElement('span')).textContent = again ? base + ' + ' + plus + ' = ' + total : '+' + plus + ' CHF';
+        up.appendChild(document.createElement('span')).textContent = base + ' + ' + plus + ' = ' + total;
       }
       $('.booking-scroll').scrollTop = 0;
     }
+    function chosen(added) {
+      review(added);
+      $('.booking-scroll').focus();
+    }
     all('.btn-book[data-pay]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var card = b.closest('.pkg-card'),
-          offer = card.dataset.tier in UP;
-        tier = card.dataset.tier;
-        price = $('.pkg-price', card).textContent.trim();
-        link = b.dataset.pay;
-        win.dataset.tier = tier;
-        $('.booking-photo').src = $('.pkg-thumb img', card).src;
-        $('#mTier').textContent = $('.pkg-tier-name', card).textContent;
-        $('#mPrice').innerHTML = $('.pkg-price', card).innerHTML;
-        $('#mTag').textContent = $('.pkg-tagline', card).textContent;
-        $('#mBody').innerHTML = $('.pkg-expand-inner', card).innerHTML;
+        fill(b.closest('.pkg-card'));
+        var offer = !!UP[tier];
         if (offer) {
-          $('#offerYes span').textContent = '+' + chf($('.addon-price', retouch)) + ' CHF';
-          win.dataset.step = 'offer';
-          win.setAttribute('aria-labelledby', 'offerTitle');
+          $('#offerYes span').textContent = '+' + plus + ' CHF';
+          step('offer', 'offerTitle');
         } else review(false);
-        win.showModal();
+        show();
         if (offer) wipe.play();
       });
     });
     $('#offerYes').addEventListener('click', function () {
-      review(true);
-      $('.booking-scroll').focus();
+      chosen(true);
     });
     $('#offerNo').addEventListener('click', function () {
-      review(false);
-      $('.booking-scroll').focus();
+      chosen(false);
     });
-    /* a drag that starts on the photo and ends outside is not a click on the backdrop; with two payments to make the window stays open */
+
+    $('strong', only).textContent = plus + ' CHF';
+    Object.keys(UP).forEach(function (t) {
+      var card = $('.pkg-card[data-tier=' + t + ']'),
+        row = document.createElement('button'),
+        base = chf($('.pkg-price', card)),
+        best = $('.authority-ribbon', card);
+      row.type = 'button';
+      row.className = 'assign-row';
+      row.dataset.tier = t;
+      row.innerHTML = '<img alt="" loading="lazy"><span><b></b><small></small></span><strong></strong>';
+      $('img', row).src = $('.pkg-thumb img', card).src;
+      $('b', row).textContent = $('.pkg-tier-name', card).textContent;
+      $('small', row).textContent = base + ' + ' + plus;
+      $('strong', row).textContent = base + plus + ' CHF';
+      if (best) $('b', row).appendChild(document.createElement('i')).textContent = best.textContent;
+      row.addEventListener('click', function () {
+        fill(card);
+        chosen(true);
+      });
+      $('.assign-list', win).appendChild(row);
+    });
+    $('.btn-addon', retouch).addEventListener('click', function () {
+      delete win.dataset.tier;
+      step('assign', 'assignTitle');
+      show();
+    });
+    /* a drag that starts on the photo and ends outside is not a click on the backdrop */
     win.addEventListener('pointerdown', function (e) {
       down = e.target;
     });
     win.addEventListener('click', function (e) {
-      if ((e.target === win && down === win) || (e.target.closest('#mAgree,#mUpgrade') && !win.classList.contains('two'))) win.close();
+      if ((e.target === win && down === win) || e.target.closest('#mAgree,#mUpgrade,.assign-only')) win.close();
     });
 
     win.addEventListener('close', wipe.rest);

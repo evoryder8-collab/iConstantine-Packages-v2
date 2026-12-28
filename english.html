@@ -353,7 +353,7 @@
   <div class="pkg-row-ult">
     <div class="pkg-card" data-tier="ultimate">
       <span class="pkg-badge invite">Invitation Only</span>
-      <span class="ult-ribbon">Coming Soon</span>
+      <span class="ult-ribbon">New</span>
       <div class="pkg-thumb"><img src="img/pkg-ultimate.webp" width="1200" height="960" loading="lazy" decoding="async" alt="Ultimate Personal Brand"></div>
       <div class="pkg-inner">
         <p class="pkg-tier-name">Ultimate Personal Brand</p>
@@ -370,7 +370,8 @@
           <li><strong>1 year hosting and domain free</strong></li>
         </ul>
         <div class="pkg-actions">
-          <button type="button" class="btn-book" disabled><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="5.5" width="7" height="5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>Returning Clients Only</button>
+          <a class="btn-book" href="https://wa.me/41779821255?text=Hi%21%20We%27ve%20worked%20together%20before%2C%20and%20I%27m%20interested%20in%20Ultimate%20Personal%20Brand." target="_blank" rel="noopener">Contact</a>
+        <p class="book-note">Returning clients only</p>
           <button type="button" class="btn-details" aria-expanded="false" data-less="Less Info">More Info</button>
         </div>
       </div>
@@ -378,7 +379,7 @@
         <h4>Ultimate Personal Brand · Full Details</h4>
         <div class="detail-block"><span class="detail-label">Why It Matters</span><p>When someone hears your name, from a friend, at a championship or on Instagram, the first thing they do is look you up. What they find is usually a social media grid, a profile among dozens of others, or nothing at all. What really sets you apart, your training, your titles, the way you work and who you are, doesn't fit into a caption or a profile. So an algorithm decides your first impression, and people only find out how good you are once they are on your table.</p></div>
         <div class="detail-block"><span class="detail-label">What Changes</span><p>You get a place that is entirely yours, made to give the first impression you deserve. Within seconds, people see who you are, what you have achieved and how you work, with no algorithm and no competitor one scroll away. They meet you already trusting you, and your prices make sense to them before you say a word. It is also the calm, professional answer when a spa, a brand, an event, a school or a client from abroad asks, &ldquo;Do you have a website?&rdquo;</p></div>
-        <div class="detail-block"><span class="detail-label">Invitation Only</span><p>Reserved for therapists who have already booked photo and video coverage with me at least once. The photos and films I have made of you become the raw material of your website, which is why this tier cannot be booked from scratch. Places are limited and offered by personal invitation as soon as production opens.</p></div>
+        <div class="detail-block"><span class="detail-label">Invitation Only</span><p>Reserved for therapists who have already booked photo and video coverage with me at least once. The photos and films I have made of you become the raw material of your website, which is why this tier cannot be booked from scratch. Places are limited and offered by personal invitation.</p></div>
         <div class="detail-block"><span class="detail-label">What You Get</span><p>A fully custom personal website, designed and built from the ground up around you. No templates. It tells your life story and professional journey, the philosophy behind your treatments, what you love, and the titles and awards you have earned. Visitors feel the person behind the treatments, not just a list of services.</p></div>
         <div class="detail-block"><span class="detail-label">Business Intro Video</span><p>A dedicated intro video, created and edited from your footage, that presents your business and establishes social proof the moment visitors arrive: your titles, your work and the trust others already place in you.</p></div>
         <div class="detail-block"><span class="detail-label">The Experience</span><p>Interactive elements, visual effects and tasteful sound effects draw visitors into your world. Every sound is crafted with real sound engineering in my studio in Switzerland. First time visitors can be welcomed by your own voice with a short personal introduction.</p><p>Very few therapists have anything like it, so people remember you. New clients feel the difference from the first second, and it gives you the standing to set premium prices.</p></div>
@@ -419,8 +420,8 @@
         <p class="addon-desc">High end portrait retouching applied to your gallery. Includes facial contouring and slimming for a naturally flattering look, professional Dodge &amp; Burn skin smoothing while preserving texture, blemish and imperfection removal, subtle restructuring of facial features for a more aesthetic and balanced appearance, and smoothing of clothing wrinkles and fabric creases for a polished, clean finish. Every edit is kept subtle and realistic: the goal is the best version of you, not an artificial look.</p>
       </div>
       <div class="addon-price-col">
-        <p class="addon-price">+119 <span>CHF</span></p>
-        <a href="https://pay.sumup.com/b2c/QW3RQ80I" target="_blank" rel="noopener" class="btn-addon">Order</a>
+        <p class="addon-price">+119 <span>CHF</span><small>per gallery</small></p>
+        <button type="button" class="btn-addon">Order</button>
       </div>
     </div>
     </div>
@@ -517,7 +518,7 @@
   <p class="legal-links"><a href="/legal">Legal notice</a> &middot; <a href="/legal#privacy">Privacy</a> &middot; <a href="/legal#refunds">Refunds</a></p>
 </div>
 
-<dialog id="booking" class="booking lit" aria-labelledby="mTier">
+<dialog id="booking" class="booking lit" tabindex="-1" aria-labelledby="mTier">
   <form method="dialog"><button class="booking-close" aria-label="Close"></button></form>
   <div class="offer">
     <div class="wipe">
@@ -533,6 +534,12 @@
       <button type="button" class="btn-agree" id="offerYes">Include Professional Retouching <span></span></button>
       <button type="button" class="btn-back" id="offerNo">Continue without retouching</button>
     </div>
+  </div>
+  <div class="assign">
+    <h2 id="assignTitle">Which package is the retouching for?</h2>
+    <p>Package and retouching together, in one payment.</p>
+    <div class="assign-list"></div>
+    <a class="assign-row assign-only" target="_blank" rel="noopener" href="https://pay.sumup.com/b2c/QW3RQ80I"><span><b>I already have a package</b><small>Just the retouching</small></span><strong></strong></a>
   </div>
   <div class="booking-scroll" tabindex="0">
     <img class="booking-photo" alt="">
