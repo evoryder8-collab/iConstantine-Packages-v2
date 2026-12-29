@@ -924,10 +924,17 @@
         dots.children[i].classList.toggle('on', i === best);
       });
     }
+    /* the symbols on the card move only while it rests: redrawn mid-swipe they cost frames */
+    function land(yes) {
+      cards.forEach(function (c, i) {
+        c.classList.toggle('landed', yes && i === at);
+      });
+    }
     /* a new swipe may catch the window still growing: it holds until the row rests again */
     function move() {
       if (!moving) {
         moving = true;
+        land(false);
         win.style.height = win.offsetHeight + 'px';
         win.style.transition = 'none';
       }
@@ -938,6 +945,7 @@
       if (!phone.matches) return;
       if (Math.abs(deck.scrollLeft - x) > 2) return deck.scrollTo({ left: x, behavior: calm ? 'auto' : 'smooth' });
       moving = false;
+      land(true);
       height(true);
     }
     function arrange() {
@@ -956,7 +964,7 @@
       win.style.height = '';
       if (!phone.matches) {
         cards.forEach(function (c) {
-          c.classList.remove('on');
+          c.classList.remove('on', 'landed');
           c.style.opacity = c.style.transform = '';
         });
         return;
@@ -971,6 +979,7 @@
       deck.scrollLeft = mids[keep] - deck.clientWidth / 2;
       at = -1;
       track();
+      land(true);
       height(false);
     }
     function again() {

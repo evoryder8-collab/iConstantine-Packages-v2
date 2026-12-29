@@ -1147,6 +1147,203 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
 .pkg-card[data-tier='ultimate'] :is(.pkg-tagline, .pkg-features li) {
   color: #b9b9c6;
 }
+/* what you get, at a glance: one glass tile for each thing, the lit one is what this package adds */
+.kit {
+  --s: 56px;
+  display: flex;
+  gap: 12px;
+  margin: calc(-1 * (var(--s) + 26px)) 0 20px;
+}
+.kit-i {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  min-width: var(--s);
+}
+/* a long name may reach a little past its tile, so the tiles stay evenly spaced */
+.kit-i b {
+  margin-inline: -9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #d6d0c3;
+  text-shadow:
+    0 1px 6px #000,
+    0 0 2px rgba(0, 0, 0, 0.6);
+}
+.kit-i svg {
+  width: var(--s);
+  height: var(--s);
+  padding: calc(var(--s) * 0.17);
+  border-radius: calc(var(--s) * 0.31);
+  overflow: visible;
+  fill: none;
+  stroke: #efe9dc;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.05)), rgba(14, 14, 18, 0.62);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 10px 22px -10px #000;
+}
+.kit-i :is(.f, .s, .rec) {
+  stroke: none;
+}
+.kit-i .f {
+  fill: #efe9dc;
+  opacity: 0.16;
+}
+.kit-i .s {
+  fill: #efe9dc;
+}
+.kit-i .rec {
+  fill: #ff5d4d;
+}
+.kit-i .dim {
+  opacity: 0.35;
+}
+.lit-up svg {
+  stroke: #fff;
+  background:
+    radial-gradient(95% 85% at 50% 108%, rgba(var(--tone), 0.95), rgba(var(--tone), 0.28) 62%, transparent),
+    linear-gradient(180deg, rgba(var(--rim), 0.34), rgba(var(--rim), 0.1)), rgba(14, 14, 18, 0.7);
+  box-shadow:
+    inset 0 0 0 1.25px rgba(var(--rim), 0.8),
+    inset 0 1px 0 #fff,
+    0 12px 30px -8px rgba(var(--tone), 0.85);
+}
+.lit-up .f {
+  fill: #fff;
+  opacity: 0.22;
+}
+.lit-up .s {
+  fill: #fff;
+}
+.lit-up b {
+  color: #fff;
+}
+[data-tier='authority'] .kit {
+  --tone: 236, 170, 44;
+}
+[data-tier='showcase'] .kit {
+  --tone: 226, 128, 58;
+  --rim: 255, 206, 160;
+}
+/* the card in front: each symbol does its own thing once, left to right */
+.kit-i::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--s);
+  height: var(--s);
+  margin-left: calc(var(--s) * -0.5);
+  border-radius: calc(var(--s) * 0.31);
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 55%, #fff, rgba(255, 255, 255, 0.35) 45%, transparent 75%);
+}
+.kit-i :is(.iris, .play) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.kit-i .arm {
+  transform-origin: 4.3px 13.8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .visible.landed .kit-i :is(.iris, .rec, .play, .run, .arm),
+  .visible.landed .photo::after {
+    animation: var(--do) var(--for, 0.7s) calc(0.1s + var(--i) * 0.22s) var(--ease) backwards;
+  }
+  @media (hover: hover) {
+    .visible:hover .kit-i :is(.iris, .rec, .play, .run, .arm),
+    .visible:hover .photo::after {
+      animation: var(--do) var(--for, 0.7s) calc(0.1s + var(--i) * 0.22s) var(--ease) backwards;
+    }
+  }
+  .iris {
+    --do: iris;
+  }
+  .photo::after {
+    --do: flash;
+    --for: 0.55s;
+  }
+  .rec {
+    --do: rec;
+    --for: 1.5s;
+  }
+  .play {
+    --do: pop;
+  }
+  .run {
+    --do: run;
+    --for: 1.1s;
+    stroke-dasharray: 8;
+  }
+  .arm {
+    --do: clap;
+    --for: 0.8s;
+  }
+}
+@keyframes iris {
+  30% {
+    transform: scale(0.45);
+  }
+}
+@keyframes flash {
+  0%,
+  18% {
+    opacity: 0;
+  }
+  34% {
+    opacity: 0.95;
+  }
+}
+@keyframes rec {
+  0%,
+  40%,
+  80% {
+    opacity: 1;
+  }
+  20%,
+  60% {
+    opacity: 0.1;
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+@keyframes run {
+  0% {
+    stroke-dashoffset: 8;
+  }
+}
+@keyframes clap {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-9deg);
+  }
+  55% {
+    transform: rotate(13deg);
+  }
+  68% {
+    transform: rotate(11deg);
+  }
+}
 /* buttons: real glass, one filled with gold */
 .pkg-actions {
   display: flex;
@@ -1374,6 +1571,9 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   [data-tier='ultimate'] > .pkg-expand {
     grid-column: 1/-1;
   }
+  [data-tier='ultimate'] .kit {
+    margin-top: 4px;
+  }
 }
 /* tablets: two by two */
 @media (min-width: 769px) and (max-width: 1024px) {
@@ -1437,6 +1637,11 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   .pkg-inner {
     padding: 18px 24px 20px;
   }
+  .kit {
+    --s: min(50px, 12.7vw);
+    margin-bottom: 16px;
+    will-change: transform;
+  }
   .pkg-price {
     font-size: 52px;
   }
@@ -1487,6 +1692,13 @@ html:not(.first) :is(.hero-flags, .hero-sub, .cta, .viewfinder-grid, .swiss-made
   }
 }
 @media (max-width: 350px) {
+  .kit {
+    gap: 10px;
+  }
+  .kit-i b {
+    margin-inline: -6px;
+    font-size: 11px;
+  }
   .authority-ribbon {
     left: 14px;
     top: 14px;
